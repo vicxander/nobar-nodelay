@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.android.lint)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.kover)
 }
 
 kotlin {
@@ -89,7 +92,7 @@ kotlin {
 
         getByName("androidDeviceTest") {
             dependencies {
-                implementation(libs.androidx.core)
+                implementation(libs.androidx.test.core)
                 implementation(libs.androidx.junit)
                 implementation(libs.androidx.runner)
             }
@@ -106,5 +109,22 @@ kotlin {
             }
         }
     }
+}
 
+detekt {
+    // Start from detekt's defaults and only override what config/detekt/detekt.yml changes.
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+}
+
+// In a KMP module the plain `detekt` task has no sources: the plugin registers one task per
+// source set (detektCommonMainSourceSet, detektAndroidMainSourceSet, ...). Run them all.
+tasks.named("detekt") {
+    dependsOn(
+        tasks.matching { task ->
+            task.name.startsWith("detekt") &&
+                task.name.endsWith("SourceSet") &&
+                !task.name.startsWith("detektBaseline")
+        }
+    )
 }
