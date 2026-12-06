@@ -1,0 +1,75 @@
+# Overrides on top of detekt's default config (buildUponDefaultConfig = true).
+# Run `./gradlew :app:detektGenerateConfig` to see every rule and its default.
+
+# detekt's default test-folder excludes predate the new KMP Android source sets
+# (androidHostTest / androidDeviceTest), so the test-only rules below get the full list.
+# `&testSources` (first rule below) defines a YAML anchor; `*testSources` reuses it.
+comments:
+  KDocReferencesNonPublicProperty:
+    excludes: &testSources
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'
+  UndocumentedPublicClass:
+    excludes: *testSources
+  UndocumentedPublicFunction:
+    excludes: *testSources
+  UndocumentedPublicProperty:
+    excludes: *testSources
+
+complexity:
+  StringLiteralDuplication:
+    excludes: *testSources
+  TooManyFunctions:
+    excludes: *testSources
+
+exceptions:
+  InstanceOfCheckForException:
+    excludes: *testSources
+  ThrowingExceptionsWithoutMessageOrCause:
+    excludes: *testSources
+  TooGenericExceptionCaught:
+    excludes: *testSources
+
+naming:
+  FunctionNaming:
+    excludes: *testSources
+    # Composable functions are PascalCase by convention.
+    ignoreAnnotated:
+      - 'Composable'
+
+performance:
+  SpreadOperator:
+    excludes: *testSources
+
+potential-bugs:
+  LateinitUsage:
+    excludes: *testSources
+  UnsafeCallOnNullableType:
+    excludes: *testSources
+
+standard-library:
+  ForEachOnRange:
+    excludes: *testSources
+
+style:
+  MagicNumber:
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'
+      - '**/*.kts'
