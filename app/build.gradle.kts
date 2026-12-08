@@ -8,14 +8,17 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-// Host of the local MediaMTX server, kept out of git: add `nobar.devStreamHost=192.168.x.y`
-// to local.properties. 10.0.2.2 is the host machine as seen from the Android emulator.
+// Host of the local MediaMTX server for debug builds. The default, 127.0.0.1, works on an emulator
+// or a USB-connected phone after `adb reverse tcp:8888 tcp:8888` (which tunnels the device's port
+// 8888 to the laptop). Phones on Wi-Fi without USB: put `nobar.devStreamHost=192.168.x.y` in
+// local.properties (gitignored). The emulator's 10.0.2.2 alias is not used: app traffic goes out
+// through the emulator's Wi-Fi interface, which can't reach it.
 val devStreamHost: String =
     Properties()
         .apply {
             val file = rootProject.file("local.properties")
             if (file.exists()) file.inputStream().use(::load)
-        }.getProperty("nobar.devStreamHost", "10.0.2.2")
+        }.getProperty("nobar.devStreamHost", "127.0.0.1")
 
 android {
     namespace = "com.victordaud.nobarnodelay"

@@ -7,8 +7,10 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.util.EventLogger
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.victordaud.nobarnodelay.BuildConfig
 import com.victordaud.nobarnodelay.MainActivity
 
 /**
@@ -23,6 +25,7 @@ class PlaybackService : MediaSessionService() {
     // Nullable because it is only created in onCreate(); `?.` calls are skipped while it is null.
     private var mediaSession: MediaSession? = null
 
+    @OptIn(UnstableApi::class) // EventLogger
     override fun onCreate() {
         super.onCreate()
         val player =
@@ -38,6 +41,10 @@ class PlaybackService : MediaSessionService() {
                     true
                 ).setHandleAudioBecomingNoisy(true) // Pause when headphones are unplugged.
                 .build()
+
+        // Debug builds log every player event (loads, track/bitrate changes, errors) under the
+        // "EventLogger" logcat tag.
+        if (BuildConfig.DEBUG) player.addAnalyticsListener(EventLogger())
 
         mediaSession =
             MediaSession
