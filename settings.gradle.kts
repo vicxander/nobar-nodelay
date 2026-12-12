@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "NobarNoDelay"
 include(":app")
 include(":shared")
+include(":server")

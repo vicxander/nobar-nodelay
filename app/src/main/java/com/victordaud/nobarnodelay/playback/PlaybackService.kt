@@ -2,49 +2,51 @@ package com.victordaud.nobarnodelay.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.SystemClock
 import androidx.annotation.OptIn
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.util.EventLogger
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.victordaud.nobarnodelay.BuildConfig
 import com.victordaud.nobarnodelay.MainActivity
+import com.victordaud.shared.sync.SyncHub
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.koin.android.ext.android.inject
 
 /**
- * Owns the one [ExoPlayer] instance for the whole app.
+ * Owns the one ExoPlayer instance for the whole app.
  *
  * The player lives here rather than in an Activity or ViewModel so playback survives rotation,
- * leaving the app, and the lock screen. UI code never touches the ExoPlayer directly: it connects
- * through a MediaController (see [MediaControllerConnector]) like any other client, which is also
- * how the system notification, lock screen and Bluetooth buttons control playback.
+ * leaving the app, picture-in-picture and the lock screen. UI code never touches the ExoPlayer
+ * directly: it connects through a MediaController (see [MediaControllerPlayer]) like any other
+ * client, which is also how the system notification, lock screen and Bluetooth buttons control it.
  */
 class PlaybackService : MediaSessionService() {
-    // Nullable because it is only created in onCreate(); `?.` calls are skipped while it is null.
+    // `by inject()`: Koin looks these up lazily, on first use (Kotlin property delegation).
+    private val syncHub: SyncHub by inject()
+    private val qoeTracker: QoeTracker by inject()
+
+    // Nullable because they are only created in onCreate(); `?.` calls are skipped while null.
     private var mediaSession: MediaSession? = null
+    private var coordinator: LiveSyncCoordinator? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     @OptIn(UnstableApi::class) // EventLogger
     override fun onCreate() {
         super.onCreate()
-        val player =
-            ExoPlayer
-                .Builder(this)
-                .setAudioAttributes(
-                    AudioAttributes
-                        .Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                        .build(),
-                    // handleAudioFocus: pause for phone calls, duck for notifications.
-                    true
-                ).setHandleAudioBecomingNoisy(true) // Pause when headphones are unplugged.
-                .build()
-
+        val speedControl = SyncLivePlaybackSpeedControl(syncHub, elapsedRealtimeMs = SystemClock::elapsedRealtime)
+        val player = PlayerFactory.create(this, speedControl)
+        player.addAnalyticsListener(qoeTracker)
         // Debug builds log every player event (loads, track/bitrate changes, errors) under the
         // "EventLogger" logcat tag.
         if (BuildConfig.DEBUG) player.addAnalyticsListener(EventLogger())
+
+        coordinator =
+            LiveSyncCoordinator(player, speedControl, syncHub, SystemClock::elapsedRealtime).also { it.start(scope) }
 
         mediaSession =
             MediaSession
@@ -65,6 +67,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        coordinator?.stop()
+        scope.cancel()
         // `run` executes the block with mediaSession as `this`, so `player` means `this.player`.
         mediaSession?.run {
             player.release()

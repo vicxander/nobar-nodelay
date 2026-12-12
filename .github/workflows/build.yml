@@ -35,8 +35,8 @@ jobs:
       - name: Unit tests and coverage
         run: ./gradlew koverXmlReport koverHtmlReport
 
-      - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug
+      - name: Assemble debug APK and room server
+        run: ./gradlew :app:assembleDebug :server:installDist
 
       - name: Upload reports
         if: ${{ !cancelled() }}

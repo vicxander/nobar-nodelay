@@ -1,0 +1,44 @@
+# Demo deployment on one small VPS: OBS -> MediaMTX (LL-HLS) + the room server, behind Caddy (HTTPS).
+#
+#   1. cp .env.example .env   and fill it in (domain, publish password)
+#   2. ./gradlew :server:installDist   (on your laptop or in CI), copy the repo to the VPS
+#   3. docker compose up -d
+#
+# Phones use https://$DOMAIN/live/index.m3u8 and wss://$DOMAIN/ws.
+# OBS publishes to rtmp://$DOMAIN/live with stream key  ?user=publisher&pass=$PUBLISH_PASS
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1
+    restart: unless-stopped
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    environment:
+      # MediaMTX lets environment variables override config entries (here: the publisher's password).
+      MTX_AUTHINTERNALUSERS_1_PASS: ${PUBLISH_PASS:?set PUBLISH_PASS in .env}
+    ports:
+      - "1935:1935" # RTMP ingest from OBS (authenticated)
+
+  room-server:
+    build: ../server
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - mediamtx
+      - room-server
+
+volumes:
+  caddy-data:

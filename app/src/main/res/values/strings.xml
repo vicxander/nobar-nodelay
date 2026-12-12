@@ -1,6 +1,22 @@
 <resources>
-    <string name="app_name">NoBarNoDelay</string>
+    <string name="app_name">NobarNoDelay</string>
+    <string name="tagline">No delay between you and your friends.</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="retry">Retry</string>
+    <string name="your_name">Your name</string>
+    <string name="room_code">Room code</string>
+    <string name="new_code">New code</string>
+    <string name="room_server">Room server</string>
+    <string name="stream">Stream</string>
+    <string name="stream_url">Stream URL</string>
+    <string name="join_room">Join room</string>
+    <string name="room_label">Room %1$s</string>
+    <string name="room_connecting">Connecting to room…</string>
+    <string name="stats">Stats</string>
+    <string name="chat_hint">Say something…</string>
+    <string name="send">Send</string>
+    <string name="you">you</string>
+    <string name="sync_status">Sync %1$+d ms · %2$.2f×</string>
+    <string name="not_syncing">Not syncing (on-demand or no room)</string>
 </resources>

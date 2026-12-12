@@ -3,22 +3,29 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization) // Type-safe navigation routes are @Serializable.
     alias(libs.plugins.detekt)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.kover)
 }
 
-// Host of the local MediaMTX server for debug builds. The default, 127.0.0.1, works on an emulator
-// or a USB-connected phone after `adb reverse tcp:8888 tcp:8888` (which tunnels the device's port
-// 8888 to the laptop). Phones on Wi-Fi without USB: put `nobar.devStreamHost=192.168.x.y` in
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use(::load)
+    }
+
+// Host of the laptop running MediaMTX (port 8888) and the room server (port 8080) for debug builds.
+// The default, 127.0.0.1, works on an emulator or a USB-connected phone after
+// `adb reverse tcp:8888 tcp:8888` and `adb reverse tcp:8080 tcp:8080` (which tunnel the device's
+// ports to the laptop). Phones on Wi-Fi without USB: put `nobar.devStreamHost=192.168.x.y` in
 // local.properties (gitignored). The emulator's 10.0.2.2 alias is not used: app traffic goes out
 // through the emulator's Wi-Fi interface, which can't reach it.
-val devStreamHost: String =
-    Properties()
-        .apply {
-            val file = rootProject.file("local.properties")
-            if (file.exists()) file.inputStream().use(::load)
-        }.getProperty("nobar.devStreamHost", "127.0.0.1")
+val devStreamHost: String = localProperties.getProperty("nobar.devStreamHost", "127.0.0.1")
+
+// Release builds: the deployed room server and stream, e.g. wss://nobar.example.com/ws.
+val releaseRoomServerUrl: String = localProperties.getProperty("nobar.roomServerUrl", "")
+val releaseStreamUrl: String = localProperties.getProperty("nobar.streamUrl", "")
 
 android {
     namespace = "com.victordaud.nobarnodelay"
@@ -35,13 +42,15 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // No stream for release builds yet; the player screen shows an error when this is empty.
-        buildConfigField("String", "STREAM_URL", "\"\"")
+        // Empty values hide the matching preset on the home screen.
+        buildConfigField("String", "STREAM_URL", "\"$releaseStreamUrl\"")
+        buildConfigField("String", "ROOM_SERVER_URL", "\"$releaseRoomServerUrl\"")
     }
 
     buildTypes {
         debug {
             buildConfigField("String", "STREAM_URL", "\"http://$devStreamHost:8888/live/index.m3u8\"")
+            buildConfigField("String", "ROOM_SERVER_URL", "\"ws://$devStreamHost:8080/ws\"")
         }
         release {
             optimization {
@@ -112,6 +121,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
 
     // Media3: player, HLS/DASH, MediaSessionService + MediaController, Compose UI
     implementation(libs.androidx.media3.exoplayer)
