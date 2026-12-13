@@ -1,0 +1,17 @@
+# Caddy gets a Let's Encrypt certificate for $DOMAIN automatically.
+{$DOMAIN} {
+	encode gzip
+
+	# Room server: WebSocket upgrade is proxied transparently.
+	handle /ws {
+		reverse_proxy room-server:8080
+	}
+	handle /health {
+		reverse_proxy room-server:8080
+	}
+
+	# Everything else is the HLS stream from MediaMTX (e.g. /live/index.m3u8).
+	handle {
+		reverse_proxy mediamtx:8888
+	}
+}

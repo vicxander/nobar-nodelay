@@ -1,0 +1,39 @@
+# MediaMTX for the demo: RTMP ingest from OBS, Low-Latency HLS out (served through Caddy).
+logLevel: info
+
+rtsp: no
+webrtc: no
+srt: no
+rtmp: yes
+rtmpAddress: :1935
+
+hls: yes
+hlsAddress: :8888
+# LL-HLS: 1 s segments (OBS keyframe interval must be 1 s) split into 200 ms parts, so players
+# can sit about 2-3 s behind the broadcaster instead of 10+ s with classic HLS.
+hlsVariant: lowLatency
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsSegmentCount: 7
+# Keep remuxing even with no viewers, so the first viewer starts instantly.
+hlsAlwaysRemux: yes
+# TLS is terminated by Caddy; it adds the Access-Control headers itself if ever needed.
+hlsAllowOrigins: ['*']
+
+authMethod: internal
+authInternalUsers:
+  # 0: anyone may watch.
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+  # 1: only the broadcaster may publish. The password comes from MTX_AUTHINTERNALUSERS_1_PASS.
+  - user: publisher
+    pass: change-me
+    ips: []
+    permissions:
+      - action: publish
+
+paths:
+  live:

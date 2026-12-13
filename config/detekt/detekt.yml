@@ -60,7 +60,14 @@ standard-library:
     excludes: *testSources
 
 style:
+  # Early-return guard clauses (`val x = y ?: return`) are idiomatic Kotlin; only count the rest.
+  ReturnCount:
+    max: 2
+    excludeGuardClauses: true
   MagicNumber:
+    # Previews are sample data, not logic.
+    ignoreAnnotated:
+      - 'Preview'
     excludes:
       - '**/test/**'
       - '**/androidTest/**'
